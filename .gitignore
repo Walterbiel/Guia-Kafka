@@ -1,0 +1,47 @@
+# Ambiente virtual Python
+venv/
+.venv/
+env/
+ENV/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+
+# Variáveis de ambiente (NUNCA versionar)
+.env
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Jupyter Notebooks checkpoints
+.ipynb_checkpoints/
+
+# Dados locais gerados
+data/
+*.parquet
+*.csv
+*.json
+delta_lake/
+minio_data/
+
+# Logs
+*.log
+logs/
+
+# Docker volumes
+kafka_data/
+zookeeper_data/
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+desktop.ini

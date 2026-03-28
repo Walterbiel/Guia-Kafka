@@ -1,0 +1,45 @@
+# ─────────────────────────────────────────────
+# Cliente Kafka para Python — abordagem simples
+# ─────────────────────────────────────────────
+kafka-python==2.0.2
+
+# ─────────────────────────────────────────────
+# Cliente Kafka alternativo — mais robusto e performático
+# Recomendado para produção
+# ─────────────────────────────────────────────
+confluent-kafka==2.3.0
+
+# ─────────────────────────────────────────────
+# Banco de dados PostgreSQL
+# ─────────────────────────────────────────────
+psycopg2-binary==2.9.9
+sqlalchemy==2.0.23
+
+# ─────────────────────────────────────────────
+# Banco de dados SQL Server
+# ─────────────────────────────────────────────
+pyodbc==5.0.1
+
+# ─────────────────────────────────────────────
+# Manipulação de dados
+# ─────────────────────────────────────────────
+pandas==2.1.4
+pyarrow==14.0.2
+
+# ─────────────────────────────────────────────
+# MinIO — storage S3-compatível local
+# ─────────────────────────────────────────────
+minio==7.2.0
+boto3==1.34.0
+
+# ─────────────────────────────────────────────
+# Delta Lake — formato de tabela para data lake
+# ─────────────────────────────────────────────
+deltalake==0.14.0
+
+# ─────────────────────────────────────────────
+# Utilitários
+# ─────────────────────────────────────────────
+python-dotenv==1.0.0    # Leitura do arquivo .env
+faker==21.0.0           # Geração de dados fictícios para exemplos
+loguru==0.7.2           # Logging mais legível que o padrão

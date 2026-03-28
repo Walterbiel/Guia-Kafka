@@ -1,0 +1,39 @@
+version: '3.8'
+
+# ─────────────────────────────────────────────────────────────
+# Docker Compose — MinIO (S3-compatível local)
+#
+# MinIO simula o Amazon S3 localmente.
+# Ideal para desenvolver e testar pipelines de data lake
+# sem precisar de conta na AWS.
+#
+# Acesso:
+#   Console web: http://localhost:9001
+#   API S3:      http://localhost:9000
+#   Usuário: minioadmin | Senha: minioadmin
+#
+# Como usar:
+#   docker compose -f docker-compose-minio.yml up -d
+# ─────────────────────────────────────────────────────────────
+
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    ports:
+      - "9000:9000"    # API S3-compatível (boto3, sdk, etc)
+      - "9001:9001"    # Console web de administração
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  minio_data:

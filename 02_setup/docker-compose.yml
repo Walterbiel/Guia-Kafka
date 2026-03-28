@@ -1,0 +1,142 @@
+version: '3.8'
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Docker Compose — Ambiente Kafka completo para desenvolvimento local
+#
+# Serviços incluídos:
+#   1. Zookeeper    — coordenação do cluster Kafka
+#   2. Kafka        — broker principal
+#   3. Kafka UI     — interface web para monitorar o Kafka
+#   4. PostgreSQL   — banco de dados relacional
+#
+# Como usar:
+#   docker compose up -d          # sobe tudo em background
+#   docker compose ps             # verifica status
+#   docker compose logs kafka     # ver logs do kafka
+#   docker compose down           # para tudo
+#   docker compose down -v        # para tudo e remove volumes
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ─────────────────────────────────────────────
+  # ZOOKEEPER
+  # Responsável por coordenar o cluster Kafka:
+  # - eleger o líder de cada partição
+  # - guardar metadados do cluster
+  # - gerenciar saúde dos brokers
+  # ─────────────────────────────────────────────
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181       # porta que o Kafka usa para conectar
+      ZOOKEEPER_TICK_TIME: 2000         # intervalo de heartbeat em ms
+    ports:
+      - "2181:2181"
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+      - zookeeper_logs:/var/lib/zookeeper/log
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "2181"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─────────────────────────────────────────────
+  # KAFKA BROKER
+  # O servidor principal que recebe, armazena
+  # e distribui as mensagens
+  # ─────────────────────────────────────────────
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - "9092:9092"       # porta para conexão de fora do Docker (seu Python)
+      - "9093:9093"       # porta interna entre containers
+    environment:
+      KAFKA_BROKER_ID: 1                                    # ID único deste broker
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181               # endereço do Zookeeper
+
+      # Listeners: define quais endereços o Kafka escuta
+      # PLAINTEXT_HOST → acessível de fora do Docker (localhost:9092)
+      # PLAINTEXT → acessível dentro da rede Docker (kafka:9093)
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9093,PLAINTEXT_HOST://localhost:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1             # 1 para ambiente dev
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1     # 1 para ambiente dev
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1                # 1 para ambiente dev
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'               # cria topics automaticamente
+      KAFKA_LOG_RETENTION_HOURS: 168                        # guardar mensagens por 7 dias
+      KAFKA_LOG_SEGMENT_BYTES: 1073741824                   # tamanho máximo de cada segmento (1GB)
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  # ─────────────────────────────────────────────
+  # KAFKA UI
+  # Interface web para visualizar:
+  # - topics e suas partições
+  # - mensagens publicadas
+  # - consumer groups e seus offsets (lag)
+  # - brokers do cluster
+  #
+  # Acesse: http://localhost:8080
+  # ─────────────────────────────────────────────
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local-cluster
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9093
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+
+  # ─────────────────────────────────────────────
+  # POSTGRESQL
+  # Banco de dados relacional usado nos pipelines
+  # dos módulos 04 e nos projetos práticos
+  #
+  # Conexão: localhost:5432
+  # Usuário: postgres / Senha: postgres123
+  # Banco: kafka_demo
+  # ─────────────────────────────────────────────
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      POSTGRES_DB: kafka_demo
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+# ─────────────────────────────────────────────
+# VOLUMES
+# Persistência dos dados entre reinicializações
+# ─────────────────────────────────────────────
+volumes:
+  zookeeper_data:
+  zookeeper_logs:
+  kafka_data:
+  postgres_data:
